@@ -40,10 +40,10 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 
 ## M6 — Minimal agent-driven experimental loop
 
-- [ ] Loop: baselines → agent proposals → validation → Prefect execution → MLflow
+- [x] Loop: baselines → agent proposals → validation → Prefect execution → MLflow
       evidence → budget/stopping/leakage checks → single hold-out evaluation → report.
-- [ ] Hash-chained journal; resume after interruption.
-- [ ] End-to-end tests with a deterministic agent; Claude Code adapter tested with a
+- [x] Hash-chained journal; resume after interruption.
+- [x] End-to-end tests with a deterministic agent; Claude Code adapter tested with a
       fake binary.
 - [ ] Demonstration: Claude Code completes ≥3 iterations on the synthetic study within
       budget; report and journal committed.
@@ -53,7 +53,8 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 - Persistent services (MLflow/Prefect servers, Prefect deployment for studies) and
   private mobile access over Tailscale — require owner approval (changes outside
   the repository: systemd units, Tailscale configuration).
-- Human approval workflow for out-of-protocol proposals (approve/reject, then run).
+- Human approval workflow for out-of-protocol proposals (approve/reject, then run);
+  today they are recorded as `needs_approval` and never run.
 - `reproduce` command (re-execute confirmatory runs and compare metrics).
 - Remote compute plane: Prefect workers on other workstations / HPC / cloud.
 - Additional agent providers; multi-agent review of conclusions.

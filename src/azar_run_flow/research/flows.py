@@ -1,14 +1,17 @@
-"""Optional Prefect orchestration of experiments.
+"""Optional Prefect orchestration of research studies.
 
-Every experiment is a Prefect task (state, timeout, logs in the Prefect UI)
-that calls the same ``execute_run`` as the local executor. Experiments carry
+``research_study_flow`` runs the whole loop as a Prefect flow. Every
+experiment is a Prefect task (state, timeout, logs in the Prefect UI) that
+calls the same ``execute_run`` as the local executor. Experiments carry
 the ``azar-experiment`` tag, so a server-wide cap can be set with
 ``prefect concurrency-limit create azar-experiment <n>``.
 """
 
 from __future__ import annotations
 
-from prefect import get_run_logger, task
+from typing import Any
+
+from prefect import flow, get_run_logger, task
 
 from .executor import RunResult, RunSpec, crashed, execute_run, init_tracking_store
 
@@ -50,3 +53,22 @@ def prefect_batch_executor(specs: list[RunSpec], max_concurrent: int) -> list[Ru
                     raise
                 results.append(crashed(spec, f"prefect task failed: {exc!r}"))
     return results
+
+
+@flow(name="azar-research-study", log_prints=True, persist_result=False)
+def research_study_flow(
+    protocol_path: str,
+    study_dir: str | None = None,
+    agent: str = "claude",
+    model: str | None = None,
+    tracking_uri: str | None = None,
+    accept_protocol_change: bool = False,
+) -> dict[str, Any]:
+    """One study. Re-running with the same ``study_dir`` resumes it."""
+    from .cli import make_agent, open_study
+    from .loop import ResearchLoop
+
+    study = open_study(protocol_path, study_dir, accept_protocol_change=accept_protocol_change)
+    loop = ResearchLoop(study, make_agent(agent, study.protocol(), model=model), executor=prefect_batch_executor,
+                        tracking_uri=tracking_uri, log=print)
+    return loop.run()

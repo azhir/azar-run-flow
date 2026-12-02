@@ -1,6 +1,6 @@
 IMAGE=azar-run-flow
 
-.PHONY: build shell test smoke mlflow conda-env clean
+.PHONY: build shell test smoke mlflow conda-env clean venv test-local test-fast demo demo-offline
 
 build:
 	docker build -t $(IMAGE) .
@@ -39,3 +39,24 @@ clean:
 	-docker image rm $(IMAGE)
 	rm -f mlflow.db
 	rm -rf mlartifacts mlruns outputs multirun
+
+# ---------------------------------------------------------------------------
+# Local workflow (uv-managed Python 3.12 in .venv; state in ./.azar).
+DEMO_PROTOCOL=examples/synthetic_research/protocol.yaml
+
+venv:
+	uv sync --locked --extra dev
+
+test-local:
+	uv run pytest -q
+
+test-fast:
+	uv run pytest -q -m "not slow"
+
+# Claude Code agent, orchestrated by Prefect (temporary local Prefect server).
+demo:
+	uv run azar-research run $(DEMO_PROTOCOL) --agent claude --prefect
+
+# Deterministic offline agent: no Prefect, no API usage.
+demo-offline:
+	uv run azar-research run $(DEMO_PROTOCOL) --agent heuristic
