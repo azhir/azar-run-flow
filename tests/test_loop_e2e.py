@@ -76,7 +76,11 @@ def test_full_autonomous_study(make_protocol, tmp_path):
     a = summary["assessment"]
     assert a["verdict"] in ("supported", "not supported")
     assert a["test_selected"] > 0 and a["test_baseline"] > 0
-    assert (study.root / "report.md").read_text().startswith("# Study report")
+    report = (study.root / "report.md").read_text()
+    assert report.startswith("# Study report")
+    assert "| iterations (agent decisions; 3 with experiments) | 3 | 3 |" in report
+    # reproduction commands set the tracking URI for the experiment, not for `cd`
+    assert "&& MLFLOW_TRACKING_URI=<tracking-uri> " in report
     assert (study.root / "progress.png").exists()
     assert usage(state).runs <= study.protocol().budget.max_runs
     study.verify()

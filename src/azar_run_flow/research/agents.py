@@ -179,7 +179,9 @@ class ClaudeCodeAgent:
         self.binary = binary or os.getenv("AZAR_CLAUDE_BIN") or shutil.which("claude") or "claude"
 
     def command(self, max_cost: float) -> list[str]:
-        cmd = [self.binary, "-p", "--output-format", "json", "--tools", "",
+        # No built-in tools, and no MCP servers (--strict-mcp-config without
+        # --mcp-config): the agent is a pure reasoning engine.
+        cmd = [self.binary, "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config",
                "--no-session-persistence", "--system-prompt", SYSTEM_PROMPT,
                "--json-schema", json.dumps(DECISION_SCHEMA), "--max-budget-usd", f"{max_cost:.2f}"]
         if self.model:

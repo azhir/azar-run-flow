@@ -103,7 +103,8 @@ def _plot(protocol: ResearchProtocol, state: StudyState, path: Path) -> bool:
 def _reproduce_cmd(ev: dict[str, Any]) -> str:
     argv = list(ev["argv"])
     argv = [a for a in argv if not a.startswith("hydra.run.dir=")]
-    return f"cd {shlex.quote(ev['workdir'])} && " + " ".join(shlex.quote(a) for a in argv)
+    return (f"cd {shlex.quote(ev['workdir'])} && MLFLOW_TRACKING_URI=<tracking-uri> "
+            + " ".join(shlex.quote(a) for a in argv))
 
 
 def render(study: Study) -> tuple[str, StudyState]:
@@ -152,7 +153,7 @@ def render(study: Study) -> tuple[str, StudyState]:
 
     stopped = state.stopped or {}
     L += [f"The search stopped because: **{stopped.get('reason', 'not stopped')}**"
-          + (f" — {stopped['detail']}" if stopped.get("detail") else "") + ".", ""]
+          + (f" — {stopped['detail'].rstrip('.')}" if stopped.get("detail") else "") + ".", ""]
 
     if _plot(protocol, state, study.root / "progress.png"):
         L += ["![search progress](progress.png)", "",
@@ -198,7 +199,8 @@ def render(study: Study) -> tuple[str, StudyState]:
           "or duplicate).", ""]
 
     L += ["## Compute budget", "", "| resource | used | limit |", "|---|---|---|",
-          f"| iterations | {u.iterations} | {b.max_iterations} |",
+          f"| iterations (agent decisions; {sum(e['runs'] > 0 for e in state.iteration_log if e['iteration'] > 0)}"
+          f" with experiments) | {u.iterations} | {b.max_iterations} |",
           f"| runs (incl. baselines and final) | {u.runs} | {b.max_runs} |",
           f"| run wall-clock seconds | {u.wall_seconds:.1f} | {b.max_wall_seconds:.0f} |",
           f"| GPU-seconds | {u.gpu_seconds:.1f} | {_fmt(b.max_gpu_seconds)} |",
@@ -216,7 +218,7 @@ def render(study: Study) -> tuple[str, StudyState]:
     for key, ev in launches.items():
         if ev["phase"] == "final":
             L.append(f"# {ev['proposal_id']}")
-            L.append(f"MLFLOW_TRACKING_URI=<tracking-uri> {_reproduce_cmd(ev)}")
+            L.append(_reproduce_cmd(ev))
     L += ["```", ""]
     return "\n".join(L), state
 

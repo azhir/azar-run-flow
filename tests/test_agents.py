@@ -35,7 +35,8 @@ print(json.dumps({{"type": "result", "is_error": False, "total_cost_usd": 0.12, 
     assert d.cost_usd == 0.12 and d.evidence == "supports"
     sent = json.loads(record.read_text())
     argv = sent["argv"]
-    assert argv[argv.index("--tools") + 1] == ""                       # no tool access
+    assert argv[argv.index("--tools") + 1] == ""                       # no built-in tools
+    assert "--strict-mcp-config" in argv and "--mcp-config" not in argv  # no MCP servers
     assert json.loads(argv[argv.index("--json-schema") + 1]) == DECISION_SCHEMA
     assert argv[argv.index("--max-budget-usd") + 1] == "0.50"          # capped by remaining study budget
     assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5"
