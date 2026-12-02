@@ -1,0 +1,88 @@
+{
+  "session_id": "ad61f6dd-9c75-414a-a8d7-90a8ec136816",
+  "total_cost_usd": 0.0469782,
+  "num_turns": 2,
+  "duration_ms": 10971,
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1282,
+      "cacheReadInputTokens": 1091,
+      "cacheCreationInputTokens": 2639,
+      "webSearchRequests": 0,
+      "costUSD": 0.0469782,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 244,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 2639,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "structured_output": {
+    "interpretation": "Only the two baselines have run. baseline-linear-ols has val_mse=0.888 (train 0.898). baseline-cubic-ols has val_mse=0.692 (train 0.731), which is 22.1% lower than linear on validation. So adding nonlinearity helps, but cubic OLS is well short of the 50% target, which would need val_mse of about 0.444 or lower. Train and val MSE are close for both baselines, so neither is overfitting; they are underfitting, limited by bias or noise. We don't know the noise floor. If the noise variance is near 0.5 or higher, H1 may be impossible no matter how the model is tuned. Nothing in the search space (Legendre degree \u00d7 ridge alpha) has been explored yet, so the evidence is inconclusive. Also, H1 is defined on held-out test MSE, and validation is only a proxy for it.",
+    "evidence": "inconclusive",
+    "decision": "continue",
+    "stop_reason": "",
+    "proposals": [
+      {
+        "overrides": [
+          {
+            "key": "model.degree",
+            "value": 5
+          },
+          {
+            "key": "model.alpha",
+            "value": 0.01
+          }
+        ],
+        "rationale": "Moderate degree with light ridge. Tests whether a small step past cubic captures the remaining bias without risking variance.",
+        "expected_outcome": "If the signal is moderately curved, val_mse should fall below 0.69, possibly toward 0.5. If it stays near 0.69, the curvature is not the bottleneck at low degree."
+      },
+      {
+        "overrides": [
+          {
+            "key": "model.degree",
+            "value": 10
+          },
+          {
+            "key": "model.alpha",
+            "value": 0.001
+          }
+        ],
+        "rationale": "Higher degree with small regularisation. Probes whether higher-frequency structure matters.",
+        "expected_outcome": "A clearly lower val_mse than at degree 5 means higher-order terms help. A gap between train and val means variance is starting to show."
+      },
+      {
+        "overrides": [
+          {
+            "key": "model.degree",
+            "value": 18
+          },
+          {
+            "key": "model.alpha",
+            "value": 1e-07
+          }
+        ],
+        "rationale": "Overfitting control: high degree with almost no ridge. Separates the effect of capacity from the effect of regularisation, since it will be compared with the next run at the same degree.",
+        "expected_outcome": "Expect train_mse far below val_mse and a high weight_norm, with val_mse likely worse than cubic. That would show regularisation is necessary at high degree."
+      },
+      {
+        "overrides": [
+          {
+            "key": "model.degree",
+            "value": 18
+          },
+          {
+            "key": "model.alpha",
+            "value": 0.1
+          }
+        ],
+        "rationale": "Same high degree with strong ridge. Paired with the near-unregularised degree-18 run, it isolates what ridge contributes at fixed capacity.",
+        "expected_outcome": "If ridge tames the variance, val_mse should be comparable to or better than the moderate-degree runs, with a much smaller weight_norm than the alpha=1e-7 run."
+      }
+    ]
+  }
+}

@@ -45,8 +45,8 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 - [x] Hash-chained journal; resume after interruption.
 - [x] End-to-end tests with a deterministic agent; Claude Code adapter tested with a
       fake binary.
-- [ ] Demonstration: Claude Code completes ≥3 iterations on the synthetic study within
-      budget; report and journal committed.
+- [x] Demonstration: Claude Code completes ≥3 iterations on the synthetic study within
+      budget; report and journal committed (`examples/synthetic_research/demo/`).
 
 ## Later (not started; do not implement before M6 is complete)
 
