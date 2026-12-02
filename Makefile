@@ -2,7 +2,7 @@
 export MLFLOW_TRACKING_URI ?= sqlite:///$(CURDIR)/.azar/mlflow.db
 export AZAR_HOME ?= $(CURDIR)/.azar
 
-.PHONY: venv test test-fast example ui worker status
+.PHONY: venv test test-fast example ui ui-tailscale worker status
 
 venv:
 	uv sync --locked --extra dev
@@ -18,6 +18,9 @@ example:
 
 ui:
 	uv run azar ui
+
+ui-tailscale:
+	uv run azar ui --tailscale
 
 worker:
 	uv run azar worker

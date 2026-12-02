@@ -73,8 +73,22 @@ A complete example is in [examples/hydra_app/](examples/hydra_app/).
 ## Monitor
 
 ```bash
-uv run azar ui                    # MLflow UI on ./mlflow.db at http://127.0.0.1:5000
+uv run azar ui                    # MLflow UI on ./mlflow.db at http://127.0.0.1:5050
+uv run azar ui --tailscale        # the same, for your other devices: http://<machine>:5050
 ```
+
+**Opening the UI when the code runs on another machine** (a GPU server, VS Code Remote-SSH):
+
+- **Tailscale** (simplest, when the machines are on the same tailnet): start it with
+  `azar ui --tailscale` (or `make ui-tailscale`) and open the printed address, e.g.
+  `http://gpubox:5050`, from your laptop or phone. The UI has no login, so every
+  device on your tailnet can view and delete runs: use this on a tailnet you trust.
+- **VS Code Remote-SSH**: start `azar ui`, open the **Ports** panel, and open the
+  *Forwarded Address* of port 5050 (usually `localhost:5050`).
+
+Opening the machine's own address without `--tailscale` fails: the UI then listens
+only on 127.0.0.1, and MLflow refuses unknown host names (HTTP 403). The default port
+is 5050, not MLflow's 5000, because macOS uses port 5000 for the AirPlay Receiver.
 
 Runs go to `$MLFLOW_TRACKING_URI`, default `sqlite:///mlflow.db` in the directory
 you start from. Set it once per project (e.g. in your shell or `.envrc`) so every

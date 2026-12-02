@@ -6,7 +6,7 @@
     azar logs JOB [-f]
     azar cancel JOB ...
     azar retry JOB ...
-    azar ui [--host 127.0.0.1] [--port 5000]
+    azar ui [--host 127.0.0.1] [--port 5050] [--tailscale]
 
 Jobs and logs live under ``$AZAR_HOME`` (default ``./.azar``); use the same
 ``AZAR_HOME`` for ``submit`` and ``worker``.
@@ -15,6 +15,7 @@ Jobs and logs live under ``$AZAR_HOME`` (default ``./.azar``); use the same
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -115,16 +116,47 @@ def cmd_retry(args: argparse.Namespace) -> int:
     return 0
 
 
+def tailscale_names() -> tuple[str, list[str]] | None:
+    """This machine's Tailscale IPv4 address and the names other devices reach
+    it by (MagicDNS short name, full name, address); ``None`` if Tailscale is
+    not installed or not running."""
+    try:
+        out = subprocess.run(["tailscale", "status", "--json"], capture_output=True,
+                             text=True, timeout=10, check=True).stdout
+        status = json.loads(out)
+        if status.get("BackendState") != "Running":
+            return None
+        me = status["Self"]
+        ip = next(a for a in me["TailscaleIPs"] if "." in a)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, StopIteration):
+        return None
+    fqdn = (me.get("DNSName") or "").rstrip(".")
+    return ip, ([fqdn.split(".")[0], fqdn] if fqdn else []) + [ip]
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     uri = tracking_uri()
+    host, shown = args.host, args.host
+    if args.tailscale:
+        found = tailscale_names()
+        if found is None:
+            sys.exit("azar ui: --tailscale needs Tailscale up on this machine (see `tailscale status`)")
+        host, names = found
+        shown = names[0]
+        # MLflow answers only to host names it knows (DNS-rebinding protection) and
+        # refuses the UI's own requests from other origins: allow this machine's names.
+        os.environ["MLFLOW_SERVER_ALLOWED_HOSTS"] = ",".join(f"{n}:{args.port}" for n in names)
+        os.environ["MLFLOW_SERVER_CORS_ALLOWED_ORIGINS"] = ",".join(f"http://{n}:{args.port}" for n in names)
     argv = [sys.executable, "-m", "mlflow", "ui", "--backend-store-uri", uri,
-            "--host", args.host, "--port", str(args.port)]
+            "--host", host, "--port", str(args.port)]
     db = sqlite_path(uri)
     if db is not None:
         if not db.exists():
             sys.exit(f"azar ui: no tracking store at {db} (set MLFLOW_TRACKING_URI or run from your project)")
         argv += ["--artifacts-destination", str(artifact_root(db))]
-    print(f"MLflow UI for {uri} at http://{args.host}:{args.port}", flush=True)
+    print(f"MLflow UI for {uri} at http://{shown}:{args.port}", flush=True)
+    if args.tailscale:
+        print("Reachable from every device on your Tailscale network; the UI has no login.", flush=True)
     os.execv(sys.executable, argv)
 
 
@@ -165,7 +197,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("ui", help="open the MLflow UI on the tracking store")
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=5000)
+    # Not MLflow's 5000: on macOS that port belongs to the AirPlay Receiver, so a
+    # port forwarded to a Mac (VS Code Remote-SSH, ssh -L) cannot use it.
+    p.add_argument("--port", type=int, default=5050)
+    p.add_argument("--tailscale", action="store_true",
+                   help="serve on this machine's Tailscale address, for your other devices (no login!)")
     p.set_defaults(func=cmd_ui)
 
     args = parser.parse_args(argv)
