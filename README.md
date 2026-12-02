@@ -21,6 +21,10 @@ uv run pytest -q                 # ~2 min
 In a research repository, add `azar-run-flow` as a dependency (e.g.
 `uv add --editable ../azar-run-flow`).
 
+New here? [examples/quickstart.ipynb](examples/quickstart.ipynb) walks through it in a few
+minutes: two MLP variants trained, compared and watched live in the MLflow UI
+(`uv sync --locked --extra dev --extra notebook`, then pick the `.venv` kernel).
+
 ## Track an experiment
 
 ```python

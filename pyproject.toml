@@ -31,6 +31,10 @@ dev = [
     "hydra-zen>=0.16,<0.17",
 ]
 
+notebook = [
+    "ipykernel>=6",     # run examples/mlp_study.ipynb with the project's .venv as kernel
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
