@@ -13,9 +13,10 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 
 ## M2 — Existing AzarRunFlow functionality verified
 
-- [ ] Tests for the original core (`run_experiment`, `azar_run`, `Run`, config
-      resolution/flattening, provenance, seeding, failure handling) pass.
-- [ ] `examples/basic.py` runs and its run is readable from MLflow.
+- [x] Tests for the original core (`run_experiment`, `azar_run`, `Run`, config
+      resolution/flattening, provenance, seeding, failure handling) pass —
+      verified in a clean worktree against the unmodified core.
+- [x] `examples/basic.py` runs and its run is readable from MLflow.
 
 ## M3 — MLflow validated independently
 
