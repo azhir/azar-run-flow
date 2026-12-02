@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import time
@@ -236,6 +237,14 @@ def azar_run(
 
     set_seed(seed)
 
+    # Optional orchestration hooks (no effect unless set): an external
+    # orchestrator can route the run to an experiment and tag it so the
+    # run can be retrieved without changes to the research code.
+    experiment_name = os.getenv(
+        "AZAR_EXPERIMENT_NAME",
+        experiment_name,
+    )
+
     mlflow.set_experiment(
         experiment_name,
     )
@@ -259,6 +268,13 @@ def azar_run(
 
         _log_config(config)
         _log_provenance(provenance)
+
+        injected_tags = os.getenv("AZAR_RUN_TAGS")
+
+        if injected_tags:
+            mlflow.set_tags(
+                json.loads(injected_tags)
+            )
 
         if provenance["git_commit"]:
             run.tag(

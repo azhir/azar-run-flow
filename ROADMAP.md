@@ -30,11 +30,13 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 
 ## M5 — Prefect integrated with AzarRunFlow
 
-- [ ] A research repo run (synthetic Hydra app) executes as a Prefect task, with GPU
+- [x] A research repo run (synthetic Hydra app) executes as a Prefect task, with GPU
       lock, timeout and retries, and its MLflow run is found via injected tags.
-- [ ] Failures and timeouts become results, not crashed flows.
-- [ ] Protocol parsing and proposal validation tested.
-- [ ] `AZAR_HOME` (default `./.azar`) holds MLflow store, GPU locks and Prefect home.
+- [x] Failures and timeouts become results, not crashed flows.
+- [x] Protocol parsing and proposal validation tested.
+- [x] `AZAR_HOME` (default `./.azar`) holds runtime state; GPU locks under it.
+- [x] Fresh SQLite tracking store initialised once before concurrent runs (fixes a
+      schema-migration race); runs with unknown outcome charged their full reservation.
 
 ## M6 — Minimal agent-driven experimental loop
 

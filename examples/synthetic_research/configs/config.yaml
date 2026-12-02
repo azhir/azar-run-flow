@@ -1,0 +1,18 @@
+# Synthetic regression study: recover a smooth nonlinear function from few,
+# noisy samples with a Legendre-polynomial ridge model.
+experiment_name: synthetic-ridge
+seed: 0
+
+data:
+  seed: 1234        # fixed data-generating seed (forbidden to the agent)
+  n_train: 40
+  n_val: 200
+  n_test: 2000
+  noise: 0.3
+
+model:
+  degree: 1         # polynomial degree
+  alpha: 0.0        # ridge penalty on non-constant coefficients
+
+eval:
+  split: val        # val during search; test only in the final evaluation
