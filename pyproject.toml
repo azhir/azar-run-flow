@@ -18,6 +18,9 @@ dependencies = [
     "omegaconf>=2.3,<2.4",
 ]
 
+[project.scripts]
+azar = "azar_run_flow.cli:main"
+
 [project.optional-dependencies]
 zen = [
     "hydra-zen>=0.16,<0.17",
