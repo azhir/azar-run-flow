@@ -25,8 +25,8 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 
 ## M4 — Prefect validated independently
 
-- [ ] A flow runs against a real local Prefect server (state recorded via API).
-- [ ] Task retries, task timeouts and failure states behave as expected.
+- [x] A flow runs against a real local Prefect server (state recorded via API).
+- [x] Task retries, task timeouts and failure states behave as expected.
 
 ## M5 — Prefect integrated with AzarRunFlow
 
