@@ -11,6 +11,10 @@ mlflow.db
 mlartifacts/
 
 .env/
-# AzarRunFlow runtime state (MLflow store, Prefect home, studies, GPU locks, pytest temp)
+# AzarRunFlow runtime state (MLflow store, job queue and logs, GPU locks, pytest temp)
 .azar/
 .worktrees/
+
+# Hydra run directories
+outputs/
+multirun/

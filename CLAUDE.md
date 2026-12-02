@@ -16,7 +16,7 @@ These rules are set by the repository owner and apply to every Claude Code sessi
 - Use `pyproject.toml` and `uv.lock` for reproducible dependency management
   (`uv lock`, `uv sync --locked --extra dev`). Commit `uv.lock`.
 - Run Python through the isolated environment: `uv run python ...`,
-  `uv run pytest`, `uv run azar-research ...`.
+  `uv run pytest`, `uv run azar ...`.
 - **Ask for explicit approval before making any change outside this repository**,
   except uv-managed Python installations and uv caches. This includes systemd
   units, files under `$HOME` (e.g. `~/.azar`, `~/.prefect`, `~/.config`),
@@ -25,9 +25,9 @@ These rules are set by the repository owner and apply to every Claude Code sessi
 ## Where runtime state goes
 
 All runtime state stays inside the repository, under `.azar/` (gitignored):
-MLflow store (`.azar/mlflow.db`, `.azar/mlartifacts/`), Prefect home
-(`.azar/prefect/`), studies (`.azar/studies/`), GPU locks (`.azar/gpu-locks/`)
-and pytest temp files (`.azar/pytest/`). `AZAR_HOME` defaults to `./.azar`.
+MLflow store (`.azar/mlflow.db`, artifacts in `.azar/mlruns/`, via `make`), job
+queue and logs (`.azar/queue/`, `.azar/jobs/`), GPU locks (`.azar/gpu-locks/`) and
+pytest temp files (`.azar/pytest/`). `AZAR_HOME` defaults to `./.azar`.
 
 ## Development practice
 
@@ -45,7 +45,8 @@ and pytest temp files (`.azar/pytest/`). `AZAR_HOME` defaults to `./.azar`.
 ```bash
 uv sync --locked --extra dev        # create/refresh .venv from uv.lock
 uv run pytest -q                    # all tests
-uv run pytest -q -m "not slow"      # fast tests only
+uv run pytest -q -m "not slow"      # skip the MLflow-server test
+make example && make ui             # run the example, browse it in MLflow
 ```
 
 See `VISION.md`, `ARCHITECTURE.md` and `ROADMAP.md`.
