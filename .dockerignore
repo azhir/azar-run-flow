@@ -1,9 +1,0 @@
-.git
-.venv
-__pycache__
-*.pyc
-*.egg-info
-mlruns
-mlflow.db
-mlartifacts
-.DS_Store

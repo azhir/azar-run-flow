@@ -4,35 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "azar-run-flow"
-version = "0.2.0"
-description = "Lightweight reproducible experiment tracking."
+version = "0.3.0"
+description = "Robust, reproducible experiment tracking and scheduling for research code (Hydra + MLflow)."
 requires-python = ">=3.10"
 
 dependencies = [
     "mlflow>=3,<4",
     "numpy>=1.23",
     "matplotlib>=3.6",
-    "psutil>=5.9",
+    "psutil>=5.9",          # MLflow system metrics (CPU, memory, disk, network)
+    "nvidia-ml-py>=12",     # MLflow system metrics (GPU); harmless without a GPU
     "hydra-core>=1.3,<1.4",
     "omegaconf>=2.3,<2.4",
-    "pyyaml>=6",
 ]
-
-[project.scripts]
-azar-research = "azar_run_flow.research.cli:main"
 
 [project.optional-dependencies]
 zen = [
     "hydra-zen>=0.16,<0.17",
 ]
 
-orchestration = [
-    "prefect>=3.4,<4",
-]
-
 dev = [
     "pytest>=8",
-    "prefect>=3.4,<4",
     "hydra-zen>=0.16,<0.17",
 ]
 
@@ -42,4 +34,4 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--basetemp=.azar/pytest"
-markers = ["slow: end-to-end tests that launch real experiment subprocesses"]
+markers = ["slow: tests that start servers or long-running subprocesses"]

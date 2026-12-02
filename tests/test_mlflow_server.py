@@ -1,4 +1,4 @@
-"""M3: MLflow validated on its own — a real tracking server over HTTP."""
+"""Tracking through a real MLflow server over HTTP."""
 
 from __future__ import annotations
 
@@ -49,29 +49,26 @@ def mlflow_server(tmp_path):
     assert proc.wait(timeout=30) is not None
 
 
-def test_tracking_server_round_trip(mlflow_server):
-    url, tmp = mlflow_server
-    client = MlflowClient(tracking_uri=url)
-    exp_id = client.create_experiment("m3-validation")
-    run = client.create_run(exp_id, run_name="r", tags={"azar.study_id": "s1"})
-    rid = run.info.run_id
-    client.log_param(rid, "alpha", "0.1")
-    for step, v in enumerate([3.0, 2.0, 1.5]):
-        client.log_metric(rid, "val_mse", v, step=step)
-    payload = tmp / "result.txt"
-    payload.write_text("evidence\n")
-    client.log_artifact(rid, str(payload), artifact_path="out")
-    client.set_terminated(rid)
+def test_runs_tracked_through_a_server(mlflow_server, monkeypatch):
+    """The same code logs to a tracking server (for remote monitoring) instead of a file."""
+    from azar_run_flow import run_experiment
 
-    got = MlflowClient(tracking_uri=url).get_run(rid)
-    assert got.info.status == "FINISHED"
+    url, tmp = mlflow_server
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", url)
+
+    def experiment(run, config):
+        for step, v in enumerate([3.0, 2.0, 1.5]):
+            run.metric("val_mse", v, step=step)
+        run.text("result.txt", "evidence")
+
+    run_experiment(experiment, config={"alpha": 0.1}, experiment_name="served", log_system_metrics=False)
+
+    client = MlflowClient(tracking_uri=url)
+    (got,) = client.search_runs([client.get_experiment_by_name("served").experiment_id])
+    assert got.info.status == "FINISHED" and got.data.tags["azar.status"] == "completed"
     assert got.data.params == {"alpha": "0.1"}
-    assert got.data.metrics == {"val_mse": 1.5}
-    assert [m.value for m in client.get_metric_history(rid, "val_mse")] == [3.0, 2.0, 1.5]
-    found = client.search_runs([exp_id], filter_string="tags.`azar.study_id` = 's1'")
-    assert [r.info.run_id for r in found] == [rid]
-    # artifacts go through the server's proxy into --artifacts-destination
+    assert [m.value for m in client.get_metric_history(got.info.run_id, "val_mse")] == [3.0, 2.0, 1.5]
+    # artifacts go through the server's proxy into --artifacts-destination, not the client's cwd
     assert got.info.artifact_uri.startswith("mlflow-artifacts:")
-    local = client.download_artifacts(rid, "out/result.txt", str(tmp / "dl"))
-    assert Path(local).read_text() == "evidence\n"
-    assert list((tmp / "artifacts").rglob("result.txt"))
+    assert list((tmp / "artifacts").rglob("result.txt")) and list((tmp / "artifacts").rglob("resolved.yaml"))
+    assert not (tmp / "mlruns").exists()
