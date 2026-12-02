@@ -20,7 +20,7 @@ with execution evidence (real tests, inspected outputs) before it is committed.
 
 ## M3 — MLflow validated independently
 
-- [ ] A real `mlflow server` on a SQLite store inside the repo accepts runs over
+- [x] A real `mlflow server` on a SQLite store inside the repo accepts runs over
       HTTP, serves metrics/params/tags back and proxies artifacts.
 
 ## M4 — Prefect validated independently
