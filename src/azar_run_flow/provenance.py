@@ -8,11 +8,13 @@ from importlib.metadata import distributions
 
 
 def _command(*args: str) -> str | None:
+    """Output of a command, or ``None`` if it is missing, fails or hangs."""
     try:
         return subprocess.check_output(
             args,
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=60,
         ).strip()
     except Exception:
         return None

@@ -1,0 +1,17 @@
+# Every value here is logged to MLflow (config/resolved.yaml and searchable params).
+experiment_name: hydra-example
+seed: 0             # run seed: initialisation and any other randomness
+
+data:
+  seed: 1234        # data-generating seed, fixed so runs see the same data
+  n_train: 40
+  n_val: 200
+  noise: 0.3
+
+model:
+  degree: 5         # polynomial degree
+  alpha: 0.001      # ridge penalty on non-constant coefficients
+
+optim:
+  lr: 0.1
+  steps: 300

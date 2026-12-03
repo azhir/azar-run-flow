@@ -1,41 +1,29 @@
-IMAGE=azar-run-flow
+# Local workflow: uv-managed Python 3.12 in .venv; all state in ./.azar (see CLAUDE.md).
+export MLFLOW_TRACKING_URI ?= sqlite:///$(CURDIR)/.azar/mlflow.db
+export AZAR_HOME ?= $(CURDIR)/.azar
 
-.PHONY: build shell test smoke mlflow conda-env clean
+.PHONY: venv test test-fast example ui ui-tailscale worker status
 
-build:
-	docker build -t $(IMAGE) .
-
-shell:
-	docker run --rm -it \
-		-v "$(PWD)":/app \
-		$(IMAGE)
+venv:
+	uv sync --locked --extra dev
 
 test:
-	docker run --rm \
-		-v "$(PWD)":/app \
-		$(IMAGE) \
-		pytest -q
+	uv run pytest -q
 
-smoke:
-	docker run --rm \
-		-v "$(PWD)":/app \
-		$(IMAGE) \
-		python examples/basic.py
+test-fast:
+	uv run pytest -q -m "not slow"
 
-mlflow:
-	docker run --rm -it \
-		-p 5001:5000 \
-		-v "$(PWD)":/app \
-		$(IMAGE) \
-		mlflow ui \
-			--host 0.0.0.0 \
-			--port 5000 \
-			--backend-store-uri sqlite:///mlflow.db
+example:
+	cd .azar && uv run python ../examples/hydra_app/train.py
 
-conda-env:
-	conda env create -f environment.yml
+ui:
+	uv run azar ui
 
-clean:
-	-docker image rm $(IMAGE)
-	rm -f mlflow.db
-	rm -rf mlartifacts mlruns outputs multirun
+ui-tailscale:
+	uv run azar ui --tailscale
+
+worker:
+	uv run azar worker
+
+status:
+	uv run azar status
