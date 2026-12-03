@@ -11,19 +11,30 @@ your research repo:  train.py (Hydra app)  ──run_experiment──►  MLflow
                      azar submit ─► queue ─► azar worker (GPU locks, timeouts, retries, logs)
 ```
 
-## Setup
+## Install
 
 ```bash
-uv sync --locked --extra dev     # isolated Python 3.12 env in .venv (see CLAUDE.md)
-uv run pytest -q                 # ~2 min
+pip install azar-run-flow        # or: uv add azar-run-flow
 ```
 
-In a research repository, add `azar-run-flow` as a dependency (e.g.
-`uv add --editable ../azar-run-flow`).
+Python 3.10 or newer, on Linux or macOS. This gives you the library
+(`run_experiment`, `azar_run`, `Run`) and the `azar` command (job queue and UI).
 
-New here? [examples/quickstart.ipynb](examples/quickstart.ipynb) walks through it in a few
-minutes: two MLP variants trained, compared and watched live in the MLflow UI
-(`uv sync --locked --extra dev --extra notebook`, then pick the `.venv` kernel).
+**Use it in your project**
+
+1. Choose where the project's runs live, once per project (in your shell, `.envrc` or
+   job script); otherwise they go to `./mlflow.db` and `./.azar` of the directory you
+   start in:
+   ```bash
+   export MLFLOW_TRACKING_URI=sqlite:///$HOME/research/myproject/runs/mlflow.db
+   export AZAR_HOME=$HOME/research/myproject/runs/azar   # job queue and logs
+   ```
+2. Wrap your training code in `run_experiment` (next section).
+3. Watch the runs: `azar ui` (or `azar ui --tailscale` from another device, see
+   [Monitor](#monitor)); queue long runs with `azar submit` ([Schedule](#schedule)).
+
+New here? The [quickstart notebook](https://github.com/azhir/azar-run-flow/blob/main/examples/quickstart.ipynb) walks through it
+in a few minutes: two MLP variants trained, compared and watched live in the MLflow UI.
 
 ## Track an experiment
 
@@ -54,7 +65,7 @@ python train.py model.depth=8 optim.lr=3e-4      # override anything
 python train.py -m optim.lr=1e-3,3e-4 seed=0,1   # sweep: one MLflow run per combination
 ```
 
-A complete example is in [examples/hydra_app/](examples/hydra_app/).
+A complete example is in [examples/hydra_app/](https://github.com/azhir/azar-run-flow/blob/main/examples/hydra_app/).
 `azar_run(config=...)` is the context-manager form when you don't want a function.
 
 ### What every run records
@@ -163,10 +174,22 @@ Each is covered by a test in `tests/`:
 
 ## Development
 
+To work on azar-run-flow itself:
+
 ```bash
-make test          # uv run pytest -q
-make example       # run the example into ./.azar/mlflow.db
-make ui            # browse it
+git clone https://github.com/azhir/azar-run-flow && cd azar-run-flow
+uv sync --locked --extra dev     # isolated Python 3.12 env in .venv (see CLAUDE.md)
+make test                        # uv run pytest -q, about 2 minutes
+make example                     # run the example into ./.azar/mlflow.db
+make ui                          # browse it
 ```
 
-Design: [ARCHITECTURE.md](ARCHITECTURE.md). Plans: [ROADMAP.md](ROADMAP.md).
+To use a local checkout from another project while changing it:
+`pip install -e path/to/azar-run-flow` (or `uv add --editable path/to/azar-run-flow`).
+The quickstart notebook needs `uv sync --locked --extra dev --extra notebook`.
+
+**Releasing.** Bump `version` in `pyproject.toml`, merge to `main`, then
+`git tag vX.Y.Z && git push origin vX.Y.Z`. The GitHub workflow tests, builds and
+publishes the release to PyPI.
+
+Design: [ARCHITECTURE.md](https://github.com/azhir/azar-run-flow/blob/main/ARCHITECTURE.md). Plans: [ROADMAP.md](https://github.com/azhir/azar-run-flow/blob/main/ROADMAP.md).
