@@ -204,13 +204,19 @@ class Queue:
 
     def find(self, job_id: str) -> tuple[str, Job]:
         """State and job for an id or a unique id prefix."""
-        matches = [(s, p) for s in STATES for p in (self.root / s).glob(f"{job_id}*.json")]
-        if not matches:
-            raise KeyError(f"no job {job_id!r}")
-        if len({p.stem for _, p in matches}) > 1:
-            raise KeyError(f"{job_id!r} matches several jobs: {sorted(p.stem for _, p in matches)}")
-        state, path = matches[0]
-        return state, self._read(path)
+        while True:
+            matches = [(s, p) for s in STATES for p in (self.root / s).glob(f"{job_id}*.json")]
+            if not matches:
+                raise KeyError(f"no job {job_id!r}")
+            if len({p.stem for _, p in matches}) > 1:
+                raise KeyError(f"{job_id!r} matches several jobs: {sorted(p.stem for _, p in matches)}")
+            state, path = matches[0]
+            try:
+                return state, self._read(path)
+            except FileNotFoundError:
+                # A worker moved it between listing and reading (e.g. claimed it). Jobs
+                # only move forward through STATES, so looking again finds it.
+                continue
 
     # -- client operations
     def submit(

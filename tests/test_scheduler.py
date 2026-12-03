@@ -174,6 +174,25 @@ def test_cancel_pending_and_running_jobs(tmp_path):
         queue.cancel(pending.id)
 
 
+def test_find_follows_a_job_that_a_worker_moves_while_it_is_being_read(monkeypatch):
+    # The race CI hit: find() lists pending/, then a worker claims the job (pending ->
+    # running) before find() reads the file. Forced here on the first read.
+    queue = Queue()
+    job = queue.submit(py("pass"))
+    read = Queue._read
+    raced = []
+
+    def claimed_first(path):
+        if not raced:
+            raced.append(path)
+            os.rename(queue._path("pending", job.id), queue._path("running", job.id))
+        return read(path)
+
+    monkeypatch.setattr(Queue, "_read", staticmethod(claimed_first))
+    assert queue.find(job.id) == ("running", job)
+    assert raced == [queue._path("pending", job.id)]
+
+
 def test_retry_queues_a_new_job_with_the_same_settings():
     queue = Queue()
     job = queue.submit(py("raise SystemExit(1)"), gpus=1, timeout=30, name="flaky")
